@@ -1,0 +1,1 @@
+{"type":"module","private":true,"name":"delos","scripts":{"dev":"node dev.mjs 3000"}}
