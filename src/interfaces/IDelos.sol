@@ -4,14 +4,14 @@ pragma solidity ^0.8.24;
 import {PoolKey} from "v4-core/src/types/PoolKey.sol";
 import {PoolId} from "v4-core/src/types/PoolId.sol";
 
-/// @title IKyma
-/// @notice Read and admin surface of the Kyma volatility-fee hook.
-interface IKyma {
+/// @title IDelos
+/// @notice Read and admin surface of the Delos volatility-fee hook.
+interface IDelos {
     /// @notice Fee parameters for one pool. Fees are in pips (1_000_000 = 100%).
     struct FeeConfig {
         uint24 baseFee; // charged on every swap
         uint24 maxFee; // cap on base + variable fee
-        uint32 variableFeeControl; // scales the volatility term (see KymaHook._fee)
+        uint32 variableFeeControl; // scales the volatility term (see DelosHook._fee)
         uint16 filterPeriod; // seconds: swaps closer together than this share one reference
         uint16 decayPeriod; // seconds: after this long without a swap, volatility resets to zero
         uint16 reductionFactor; // bps of the accumulator kept as the new reference after the filter period

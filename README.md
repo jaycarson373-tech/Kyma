@@ -1,18 +1,18 @@
-# Kyma
+# Delos
 
-**Meteora-style liquidity for Elysium: Uniswap v4 pools whose fee rises when the price moves fast, plus Spot / Curve / Bid-Ask liquidity shapes.**
+**The free port of Elysium. Uniswap v4 pools whose fee rises when the price moves fast, Spot / Curve / Bid-Ask liquidity shapes, and a terminal that screens every pool and replays real trades through the fee.**
 
-*Kyma* is Greek for wave. Liquidity shapes are waves laid over the price, and the fee rides the market's volatility.
+*Delos* was the Aegean island that became the free port of the ancient world, where every ship could dock and trade. Delos does the same for liquidity on Elysium: every pool, one harbor, and a fee that rises with the tide.
 
 ## The problem
 
 On Elysium, launchpad tokens routinely move hundreds or thousands of percent in a day. Most LP apps let you pick a fixed fee tier when you open a position. During a pump, a fixed fee is what lets arbitrage bots buy every bin of your range at a flat price, so LPs lose to the very volatility that is supposed to pay them.
 
-Meteora's DLMM on Solana solved this with **dynamic fees**: the fee climbs while the price is moving and relaxes when the market calms down. Kyma brings that model to Uniswap v4 on Elysium as a hook.
+Meteora's DLMM on Solana solved this with **dynamic fees**: the fee climbs while the price is moving and relaxes when the market calms down. Delos brings that model to Uniswap v4 on Elysium as a hook.
 
 ## How the fee works
 
-Every Kyma pool is split into **bins**, each one tick-spacing wide. A pool with tick spacing 60 has 0.6% bins.
+Every Delos pool is split into **bins**, each one tick-spacing wide. A pool with tick spacing 60 has 0.6% bins.
 
 The hook tracks how many bins the price has travelled from a reference point. That distance feeds a **volatility accumulator** (10,000 units per bin), and every swap pays:
 
@@ -45,7 +45,7 @@ A swap pays the fee measured when it starts. The bins it crosses raise the fee f
 
 ## Liquidity shapes
 
-`ShapeLib` (read on-chain through `KymaLens.plan`) splits one liquidity amount across a run of bins:
+`ShapeLib` (read on-chain through `DelosLens.plan`) splits one liquidity amount across a run of bins:
 
 | Shape | Distribution | Typical use |
 |---|---|---|
@@ -58,18 +58,18 @@ The range position sets which tokens you deposit:
 - **Entirely above the price:** token0 only. This is "sell the pump".
 - **Spanning the price:** both tokens.
 
-The lens returns exact ticks and per-bin liquidity. The app mints those positions through **Uniswap's own v4 PositionManager**, so liquidity stays in Uniswap's contracts and in the LP's wallet. Kyma never holds user funds.
+The lens returns exact ticks and per-bin liquidity. The app mints those positions through **Uniswap's own v4 PositionManager**, so liquidity stays in Uniswap's contracts and in the LP's wallet. Delos never holds user funds.
 
 ## Contracts
 
 | Path | What it does |
 |---|---|
-| `src/KymaHook.sol` | The v4 hook. It requires dynamic-fee pools, tracks per-pool volatility, prices each swap, and exposes `previewFee` for the app. |
+| `src/DelosHook.sol` | The v4 hook. It requires dynamic-fee pools, tracks per-pool volatility, prices each swap, and exposes `previewFee` for the app. |
 | `src/libraries/ShapeLib.sol` | Bin math: `binOf`, `side`, and `plan` for Spot / Curve / Bid-Ask. |
-| `src/KymaLens.sol` | A read-only helper that plans a shaped position against a pool's live price. |
-| `src/interfaces/IKyma.sol` | Fee config, volatility state, and events. |
+| `src/DelosLens.sol` | A read-only helper that plans a shaped position against a pool's live price. |
+| `src/interfaces/IDelos.sol` | Fee config, volatility state, and events. |
 | `test/` | Foundry tests: fee rises on moves, holds through bursts, decays, caps, admin limits, a shaped position trading through the hook, and shape-math fuzzing. |
-| `script/DeployKyma.s.sol` | Mines the hook address and deploys the hook and the lens. |
+| `script/DeployDelos.s.sol` | Mines the hook address and deploys the hook and the lens. |
 
 ## Safety
 
@@ -92,15 +92,25 @@ CI runs the same build and tests on every push.
 
 ```bash
 export POOL_MANAGER=0x...   # the Uniswap v4 PoolManager on Elysium
-forge script script/DeployKyma.s.sol --rpc-url elysium --broadcast --account <your-keystore>
+forge script script/DeployDelos.s.sol --rpc-url elysium --broadcast --account <your-keystore>
 ```
 
 Fee parameters can be overridden with env vars (`BASE_FEE`, `MAX_FEE`, `VARIABLE_FEE_CONTROL`, `FILTER_PERIOD`, `DECAY_PERIOD`, `REDUCTION_FACTOR`, `MAX_VOLATILITY_ACCUMULATOR`). Deploy from a keystore or hardware wallet; never paste a private key.
 
-## The app (next)
+## The app
 
-- **Front end:** pick a token (trending Montra and Uniswap pools), pick a shape and range, then see the live dynamic fee from `previewFee` and the bins from `KymaLens.plan` before you sign.
-- **Back end:** an indexer that records each pool's fee and volatility over time, so LPs can see what their range actually earned during pumps. It can also send alerts when the price leaves a range.
+`app/` is the Delos terminal, a static site with Vercel functions and no database. Deploy it with the Vercel root directory set to `app`.
+
+- **Pools:** the 60 most traded Montra pools with in-range liquidity, volume, the fee LPs are paid now, full-range APR, outside-LP share and depth.
+- **Safety read:** holder concentration outside the pool, creator stake, launch-transaction buy, holders and age, scored 0 to 100.
+- **Shape:** Spot, Curve or Bid-Ask over any range, with capital efficiency, APR in range, last week's time in range and loss at the edges.
+- **Fee replay:** `GET /api/replay?token=0x…` pulls a pool's last day of real trades (up to 2,000) and prices each one with `app/fee.js`, a line-for-line port of `_refresh`, `_accumulate` and `_fee` from `DelosHook.sol`. It shows what LPs earned at Montra's fixed fee next to what a Delos pool pays.
+
+```bash
+cd app && npm run dev    # http://localhost:3000
+```
+
+Set the token address and X link in `app/config.js` at launch.
 
 ## License
 

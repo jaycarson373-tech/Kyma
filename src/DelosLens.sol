@@ -7,11 +7,11 @@ import {PoolKey} from "v4-core/src/types/PoolKey.sol";
 import {PoolIdLibrary} from "v4-core/src/types/PoolId.sol";
 import {StateLibrary} from "v4-core/src/libraries/StateLibrary.sol";
 
-/// @title KymaLens
+/// @title DelosLens
 /// @notice Read-only helper for the app. Given a pool and a shape, it returns the exact bins and
 ///         per-bin liquidity to open. The app then mints those positions through Uniswap's own
 ///         PositionManager, so liquidity stays in Uniswap's contracts and in the user's wallet.
-contract KymaLens {
+contract DelosLens {
     using PoolIdLibrary for PoolKey;
     using StateLibrary for IPoolManager;
 

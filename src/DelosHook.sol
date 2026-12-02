@@ -2,7 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {BaseHook} from "./BaseHook.sol";
-import {IKyma} from "./interfaces/IKyma.sol";
+import {IDelos} from "./interfaces/IDelos.sol";
 import {ShapeLib} from "./libraries/ShapeLib.sol";
 
 import {Hooks} from "v4-core/src/libraries/Hooks.sol";
@@ -16,7 +16,7 @@ import {BeforeSwapDelta, BeforeSwapDeltaLibrary} from "v4-core/src/types/BeforeS
 import {StateLibrary} from "v4-core/src/libraries/StateLibrary.sol";
 import {LPFeeLibrary} from "v4-core/src/libraries/LPFeeLibrary.sol";
 
-/// @title KymaHook
+/// @title DelosHook
 /// @notice Meteora-style volatility fees for Uniswap v4 pools on Elysium.
 ///
 ///         Each pool tracks how far its price has travelled, measured in bins (one tick-spacing
@@ -37,7 +37,7 @@ import {LPFeeLibrary} from "v4-core/src/libraries/LPFeeLibrary.sol";
 /// @dev    Sets the LP fee per swap through v4's dynamic-fee override. It never touches swap deltas,
 ///         holds funds, or blocks swaps. Pools must be created with the dynamic-fee flag. A swap pays
 ///         the fee measured when it starts; the bins it crosses raise the fee for the next swap.
-contract KymaHook is BaseHook, IKyma {
+contract DelosHook is BaseHook, IDelos {
     using PoolIdLibrary for PoolKey;
     using StateLibrary for IPoolManager;
     using LPFeeLibrary for uint24;
@@ -145,7 +145,7 @@ contract KymaHook is BaseHook, IKyma {
 
     // --------------------------------------------------------------- views
 
-    /// @inheritdoc IKyma
+    /// @inheritdoc IDelos
     function previewFee(PoolKey calldata key) external view returns (uint24) {
         PoolId id = key.toId();
         VolatilityState memory s = _states[id];
